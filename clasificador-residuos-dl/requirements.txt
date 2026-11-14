@@ -1,0 +1,10 @@
+tensorflow>=2.15
+kagglehub
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+pillow
+imagehash
+gradio
