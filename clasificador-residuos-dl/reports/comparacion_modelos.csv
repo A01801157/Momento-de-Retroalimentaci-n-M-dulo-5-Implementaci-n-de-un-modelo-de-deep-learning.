@@ -1,0 +1,5 @@
+,acc_train,acc_val,f1_macro_val,brecha,epocas,parametros,minutos
+4_mobilenet_finetune,0.993,0.973,0.974,0.019,14.0,2265670.0,2.132
+3_mobilenet_transfer,0.983,0.964,0.965,0.02,20.0,2265670.0,2.499
+2_cnn_mejorada,0.785,0.68,0.687,0.105,28.0,1176678.0,13.891
+1_cnn_base,0.797,0.62,0.622,0.177,8.0,11169734.0,1.541
