@@ -30,16 +30,81 @@ El dataset original trae 7,033 imágenes de entrenamiento y solo 157 de prueba (
 3. **Duplicados**: al ser datos de web scraping hay imágenes repetidas. Se detectan duplicados exactos (hash MD5) y casi-duplicados (hash perceptual, distancia de Hamming ≤ 4) y se conserva una sola copia de cada grupo. Esto evita que una misma imagen quede en entrenamiento y en prueba, lo que inflaría las métricas.
 4. **Nueva división estratificada 70 / 15 / 15** (train / validación / test) sobre todas las imágenes limpias. El test original de 157 imágenes es demasiado pequeño para dar métricas confiables por clase.
 
+## Entrenamiento y evaluación (`notebooks/02_entrenamiento_evaluacion.ipynb`)
+
+Proceso iterativo: se parte de una aproximación inicial, se evalúa y cada ajuste responde a lo observado en el paso anterior. Todos los modelos se comparan en **validación**; el **test** se usa una sola vez con el modelo elegido.
+
+| # | Modelo | Ajuste y motivo |
+|---|---|---|
+| 1 | CNN base (desde cero) | Aproximación inicial sin regularización → referencia. Se espera sobreajuste. |
+| 2 | CNN mejorada | Data augmentation, BatchNorm, L2, Dropout, GlobalAveragePooling y pesos por clase para reducir el sobreajuste. |
+| 3 | MobileNetV2 (transfer learning) | Con ~3,300 imágenes es difícil aprender desde cero: se reutilizan características de ImageNet. |
+| 4 | MobileNetV2 + fine-tuning | Se descongelan las capas superiores con tasa de aprendizaje 1e-5. |
+
+Para cada modelo se generan curvas de pérdida/accuracy, un diagnóstico de sobre/subajuste y una tabla comparativa (`reports/comparacion_modelos.csv`). El modelo final se evalúa en test con *classification report*, matriz de confusión y revisión de imágenes mal clasificadas.
+
+### Resultados
+
+> Completar después de ejecutar el notebook 02.
+
+| Modelo | Accuracy val | F1 macro val |
+|---|---|---|
+| CNN base | | |
+| CNN mejorada | | |
+| MobileNetV2 | | |
+| MobileNetV2 + fine-tuning | | |
+
+**Modelo final en test:** accuracy = ___ · F1 macro = ___
+
+## Predicciones
+
+### Por consola
+
+```bash
+python -m src.predecir foto.jpg
+python -m src.predecir carpeta_con_fotos/ --top 3
+```
+
+Ejemplo de salida:
+
+```
+vidrio.jpg
+  Predicción: vidrio (97.3%)  →  Contenedor verde (vidrio)
+    vidrio             97.3%  █████████████████████████████
+    botella_plastico    2.1%
+    envase_metalico     0.4%
+```
+
+### Interfaz web (Gradio)
+
+```bash
+python app/app.py           # local, abre http://127.0.0.1:7860
+python app/app.py --share   # además genera un enlace público temporal
+```
+
+Se sube una foto del residuo y la interfaz muestra las 3 clases más probables y el contenedor donde debe tirarse. También se lanza al final del notebook 02 en Colab.
+
 ## Estructura del repositorio
 
 ```
 ├── notebooks/
-│   └── 01_exploracion_datos.ipynb   # carga, limpieza, duplicados, splits y EDA
-├── src/                             # código reutilizable
-├── app/                             # interfaz de predicción (Gradio)
-├── models/                          # modelos entrenados (no se suben)
-├── reports/figures/                 # gráficas generadas
-├── data/                            # datos procesados (no se suben)
+│   ├── 01_exploracion_datos.ipynb        # carga, limpieza, duplicados, splits y EDA
+│   └── 02_entrenamiento_evaluacion.ipynb # modelos, ajustes, evaluación en test y predicciones
+├── src/
+│   ├── config.py       # clases, tamaño de imagen y rutas
+│   ├── datos.py        # reconstruye los splits y carga los datasets
+│   ├── modelos.py      # CNN base, CNN mejorada, MobileNetV2 y fine-tuning
+│   ├── evaluacion.py   # curvas, diagnóstico, matriz de confusión, errores
+│   └── predecir.py     # predicción por consola
+├── app/
+│   ├── app.py          # interfaz Gradio
+│   └── ejemplos/       # imágenes de test de ejemplo
+├── models/
+│   └── mejor_modelo.keras   # modelo final (se genera con el notebook 02)
+├── reports/
+│   ├── splits.csv           # división train/val/test reproducible
+│   ├── comparacion_modelos.csv
+│   └── figures/
 └── requirements.txt
 ```
 
@@ -47,18 +112,22 @@ El dataset original trae 7,033 imágenes de entrenamiento y solo 157 de prueba (
 
 Los notebooks están pensados para **Google Colab** con GPU (Entorno de ejecución → Cambiar tipo de entorno → GPU T4).
 
+1. `01_exploracion_datos.ipynb` genera `reports/splits.csv` (ya incluido en el repo, no es necesario volver a correrlo).
+2. `02_entrenamiento_evaluacion.ipynb` clona el repo, descarga el dataset con `kagglehub` (sin credenciales), reconstruye los splits, entrena y evalúa los modelos y guarda `models/mejor_modelo.keras`. Al final descarga un zip con el modelo y las figuras.
+3. Copia `mejor_modelo.keras` a `models/` para usar la consola o la interfaz en local:
+
 ```bash
 pip install -r requirements.txt
+python -m src.predecir app/ejemplos
+python app/app.py
 ```
-
-El dataset se descarga automáticamente con `kagglehub` (no requiere credenciales para datasets públicos).
 
 ## Avance
 
 - [x] Selección del problema y dataset
 - [x] Limpieza, detección de duplicados y división de datos
-- [ ] Modelo base (CNN propia)
-- [ ] Mejoras: data augmentation, regularización, ajuste de hiperparámetros
-- [ ] Transfer learning (MobileNetV2 / EfficientNet) y fine-tuning
-- [ ] Evaluación en test: matriz de confusión, classification report
-- [ ] Interfaz de predicción
+- [x] Modelo base (CNN propia)
+- [x] Mejoras: data augmentation, regularización, pesos por clase
+- [x] Transfer learning (MobileNetV2) y fine-tuning
+- [x] Evaluación en test: matriz de confusión, classification report, análisis de errores
+- [x] Interfaz de predicción (consola y Gradio)
