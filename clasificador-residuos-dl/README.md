@@ -45,16 +45,21 @@ Para cada modelo se generan curvas de pérdida/accuracy, un diagnóstico de sobr
 
 ### Resultados
 
-> Completar después de ejecutar el notebook 02.
+| Modelo | Accuracy val | F1 macro val | Brecha train–val |
+|---|---|---|---|
+| CNN base (aproximación inicial) | 0.655 | 0.658 | 0.233 |
+| CNN mejorada (augmentation + regularización) | 0.614 | 0.618 | 0.053 |
+| MobileNetV2 (transfer learning) | 0.962 | 0.965 | 0.021 |
+| **MobileNetV2 + fine-tuning** | **0.972** | **0.974** | **0.018** |
 
-| Modelo | Accuracy val | F1 macro val |
-|---|---|---|
-| CNN base | | |
-| CNN mejorada | | |
-| MobileNetV2 | | |
-| MobileNetV2 + fine-tuning | | |
+**Modelo final en test (716 imágenes):** accuracy = **0.947** · F1 macro = **0.949**
 
-**Modelo final en test:** accuracy = ___ · F1 macro = ___
+- La CNN base sobreajustaba. La regularización eliminó el sobreajuste pero provocó subajuste, y el salto real vino del transfer learning (+31 puntos sobre la CNN base).
+- La confusión más frecuente es entre **plástico transparente y vidrio** (13 de 38 errores en test). Varios errores con alta confianza resultaron ser etiquetas incorrectas del dataset.
+- Análisis completo en la sección 11 de `notebooks/02_entrenamiento_evaluacion.ipynb`.
+
+![Comparación de modelos](reports/figures/comparacion_modelos.png)
+![Matriz de confusión](reports/figures/matriz_confusion_test.png)
 
 ## Predicciones
 
